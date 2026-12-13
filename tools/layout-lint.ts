@@ -320,7 +320,7 @@ async function main() {
     const s = await createServer({ server: { port: 0, strictPort: false, host: "127.0.0.1" }, logLevel: "error" });
     await s.listen();
     server = s;
-    url = s.resolvedUrls!.local[0];
+    url = new URL("synth.html", s.resolvedUrls!.local[0]).href;
   }
   const only = arg("only");
   const onlyMode = arg("mode");

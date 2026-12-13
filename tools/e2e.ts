@@ -6,7 +6,7 @@
 import { chromium, type Page } from "playwright-core";
 import { mkdirSync } from "node:fs";
 
-const url = process.argv[2] ?? "http://127.0.0.1:5318/";
+const url = new URL("synth.html", process.argv[2] ?? "http://127.0.0.1:5318/").href;
 const outDir = process.argv[3] ?? "out/e2e";
 mkdirSync(outDir, { recursive: true });
 
