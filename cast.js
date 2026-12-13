@@ -177,159 +177,28 @@ function note(context, x, y, scale, color, phase) {
   context.restore();
 }
 
-let portraits, loading, wire;
-function face(context, singer, loudness, beat, time, scale) {
-  if (portraits && wire) {
-    context.save();
-    if (singer.tilt === 1) context.scale(-1, 1);
-    ellipse(context, 0, 0, scale * 0.75, scale * 1.05, "#041414", null);
-    context.globalCompositeOperation = "screen";
-    context.drawImage(
-      portraits[singer.tilt ? 1 : 0][Math.round(loudness * 8)],
-      -1.32 * scale,
-      -1.18 * scale,
-      2.64 * scale,
-      2.64 * scale,
-    );
-    context.restore();
-    context.save();
-    context.translate(0, -scale * 0.92);
-    hat(context, singer.hat, scale * 1.02);
-    context.restore();
-    return;
-  }
-  const skinGradient = context.createRadialGradient(
-    -scale * 0.23,
-    -scale * 0.42,
-    scale * 0.03,
-    0,
-    -scale * 0.12,
-    scale * 1.08,
-  );
-  skinGradient.addColorStop(0, "#ffe0a1");
-  skinGradient.addColorStop(0.58, singer.skin);
-  skinGradient.addColorStop(1, "#c86f4e");
-  fillPath(
-    context,
-    [
-      ["M", 0, -scale * 1.18],
-      ["C", scale * 0.8, -scale * 1.14, scale * 0.86, -scale * 0.32, scale * 0.72, scale * 0.35],
-      ["C", scale * 0.61, scale * 0.86, scale * 0.24, scale * 1.1, 0, scale * 1.15],
-      ["C", -scale * 0.52, scale * 1.03, -scale * 0.77, scale * 0.58, -scale * 0.78, -scale * 0.2],
-      ["C", -scale * 0.76, -scale * 0.83, -scale * 0.39, -scale * 1.17, 0, -scale * 1.18],
-      ["Z"],
-    ],
-    skinGradient,
-    colors.ink,
-    scale * 0.055,
-  );
-  ellipse(context, -scale * 0.78, scale * 0.05, scale * 0.16, scale * 0.23, singer.skin, colors.ink, scale * 0.035);
-  ellipse(context, scale * 0.75, scale * 0.05, scale * 0.15, scale * 0.22, singer.skin, colors.ink, scale * 0.035);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++)
-      ellipse(
-        context,
-        side * scale * (0.66 - i * 0.065),
-        scale * (-0.46 - i * 0.123),
-        scale * 0.105,
-        scale * 0.143,
-        singer.hair,
-        null,
-      );
-    ellipse(context, side * scale * 0.46, scale * 0.22, scale * 0.115, scale * 0.061, "#d46b51", null);
-  }
-  const browY = -scale * 0.34 - Math.min(0.12, loudness * 0.13) * scale;
-  fillPath(
-    context,
-    [
-      ["M", -scale * 0.55, browY],
-      ["Q", -scale * 0.3, browY - scale * 0.15, -scale * 0.04, browY - scale * 0.03],
-    ],
-    singer.hair,
-    colors.ink,
-    scale * 0.036,
-  );
-  fillPath(
-    context,
-    [
-      ["M", scale * 0.08, browY - scale * 0.02],
-      ["Q", scale * 0.35, browY - scale * 0.16, scale * 0.6, browY],
-    ],
-    singer.hair,
-    colors.ink,
-    scale * 0.036,
-  );
-  const blink = Math.abs(Math.sin(time * 1.13 + singer.tilt * 4)) > 0.985;
-  for (const eye of [-1, 1]) {
-    const ex = eye * scale * 0.31;
-    if (blink) {
-      line(context, ex - scale * 0.14, -scale * 0.19, ex + scale * 0.14, -scale * 0.19, colors.ink, scale * 0.035);
-    } else {
-      ellipse(context, ex, -scale * 0.19, scale * 0.16, scale * 0.105, colors.paper, colors.ink, scale * 0.032);
-      ellipse(context, ex + eye * scale * 0.014, -scale * 0.19, scale * 0.06, scale * 0.068, colors.night, null);
-      ellipse(context, ex - scale * 0.02, -scale * 0.214, scale * 0.017, scale * 0.021, "#ffffff", null);
-    }
-  }
-  fillPath(
-    context,
-    [
-      ["M", 0, -scale * 0.17],
-      ["L", -scale * 0.12, scale * 0.25],
-      ["Q", 0, scale * 0.34, scale * 0.14, scale * 0.24],
-    ],
-    "#c47658",
-    colors.ink,
-    scale * 0.028,
-  );
-  line(context, -scale * 0.15, scale * 0.39, scale * 0.16, scale * 0.39, "#9f4739", scale * 0.036);
-  const open = 0.012 + loudness * 0.42 + Math.max(0, Math.sin(beat * Math.PI * 2)) * 0.035;
-  fillPath(
-    context,
-    [
-      ["M", -scale * 0.42, scale * 0.54],
-      ["Q", 0, scale * (0.45 - open * 0.18), scale * 0.43, scale * 0.54],
-      ["Q", scale * 0.12, scale * (0.54 + open), 0, scale * (0.56 + open)],
-      ["Q", -scale * 0.17, scale * (0.55 + open), -scale * 0.42, scale * 0.54],
-      ["Z"],
-    ],
-    colors.night,
-    colors.ink,
-    scale * 0.04,
-  );
-  if (open > 0.16) {
-    fillPath(
-      context,
-      [
-        ["M", -scale * 0.27, scale * 0.54],
-        ["Q", 0, scale * 0.5, scale * 0.27, scale * 0.54],
-        ["L", scale * 0.18, scale * 0.62],
-        ["Q", 0, scale * 0.65, -scale * 0.18, scale * 0.62],
-        ["Z"],
-      ],
-      colors.paper,
-      null,
-    );
-  }
+function face(context, singer, loudness, scale, portraits) {
   context.save();
-  context.globalAlpha = 0.13;
-  for (let arc = 0; arc < 3; arc += 1) {
-    context.beginPath();
-    context.ellipse(0, scale * 0.68, scale * (0.25 + arc * 0.14), scale * 0.15, 0, Math.PI * 1.06, Math.PI * 1.94);
-    context.strokeStyle = colors.paper;
-    context.lineWidth = scale * 0.025;
-    context.stroke();
-  }
+  if (singer.tilt === 1) context.scale(-1, 1);
+  ellipse(context, 0, 0, scale * 0.75, scale * 1.05, "#041414", null);
+  context.globalCompositeOperation = "screen";
+  context.drawImage(
+    portraits[singer.tilt ? 1 : 0][Math.round(loudness * 8)],
+    -1.32 * scale,
+    -1.18 * scale,
+    2.64 * scale,
+    2.64 * scale,
+  );
   context.restore();
   context.save();
-  context.translate(0, -scale * 1.04);
-  context.rotate(singer.tilt * 0.15 - 0.08);
-  hat(context, singer.hat, scale * 1.05);
+  context.translate(0, -scale * 0.92);
+  hat(context, singer.hat, scale * 1.02);
   context.restore();
 }
 
 function singer(context, config, index, state, width, height) {
   const level = Math.max(0, Math.min(1, state.levels?.[index] ?? (index === 0 ? 0.55 : 0.25)));
-  const base = Math.min(width / (wire ? 4.55 : 4.1), height / 3.94) * config.scale;
+  const base = Math.min(width / 4.55, height / 3.94) * config.scale;
   const downbeat = Math.pow((Math.sin(state.beat * Math.PI * 2) + 1) * 0.5, 7);
   const bob = state.playing ? Math.sin(state.beat * Math.PI * 2 + index * 1.7) * base * 0.055 + downbeat * base * 0.035 : 0;
   const x = width * config.x;
@@ -420,7 +289,7 @@ function singer(context, config, index, state, width, height) {
     );
   ellipse(context, 0, base * 0.46, base * 0.07, base * 0.075, config.vest, colors.ink, base * 0.022);
   context.translate(0, -base * 0.57);
-  face(context, config, level, state.beat, state.time, base * 0.72);
+  face(context, config, level, base * 0.72, state.portraits);
   context.restore();
   if (state.playing && (index === 0 || level > 0.34)) {
     const notes = index === 0 ? 3 : 1;
@@ -442,20 +311,9 @@ export async function createCast(canvas) {
   if (!context) throw new Error("The cast needs a 2D canvas context");
   let pixelWidth = 0;
   let pixelHeight = 0;
-  return ({ time = 0, beat = 0, levels = [0.65, 0.28, 0.28], scene = "pub", playing = false } = {}) => {
-    wire = scene === "wire";
-    if (wire && !loading) {
-      loading = import("./portraits.js")
-        .then((m) => m.portraits())
-        .then((images) => {
-          portraits = images;
-          canvas.dataset.faces = "ready";
-        })
-        .catch(
-          () =>
-            (document.getElementById("notice").textContent = "3D unavailable on this device. Showing illustrated faces."),
-        );
-    }
+  const portraits = await (await import("./portraits.js")).portraits();
+  canvas.dataset.faces = "ready";
+  return ({ time, beat, levels, playing }) => {
     const bounds = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const nextWidth = Math.max(1, Math.round(bounds.width * ratio));
@@ -468,16 +326,7 @@ export async function createCast(canvas) {
     }
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, bounds.width, bounds.height);
-    const state = { time, beat, levels, scene, playing };
-    if (scene === "hills") {
-      context.globalAlpha = 0.34;
-      for (let star = 0; star < 12; star += 1) {
-        const x = bounds.width * (0.06 + ((star * 0.271) % 0.88));
-        const y = bounds.height * (0.08 + ((star * 0.173) % 0.31));
-        ellipse(context, x, y, 1.6, 1.6, colors.gold, null);
-      }
-      context.globalAlpha = 1;
-    }
+    const state = { time, beat, levels, playing, portraits };
     singers.forEach((config, index) => singer(context, config, index, state, bounds.width, bounds.height));
   };
 }

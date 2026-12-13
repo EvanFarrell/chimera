@@ -202,14 +202,6 @@ select {
 option {
   background: #10231d;
 }
-.scene {
-  grid-column: 3;
-  grid-row: 1;
-  max-width: calc(100% - 150px);
-}
-.scene select {
-  font-size: clamp(18px, 1.6vw, 26px);
-}
 .extras {
   grid-column: 3;
   grid-row: 1;
@@ -291,17 +283,18 @@ body.wide #stage,
     grid-column: 1/3;
     justify-self: center;
   }
-  .scene {
-    grid-column: 2;
-    max-width: 100%;
-  }
   .extras {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 1;
   }
   body.wide #stage,
   :fullscreen #stage {
     height: calc(100svh - 218px);
+  }
+}
+@media (max-width: 350px) {
+  button {
+    width: 36px;
   }
 }
 @media (max-width: 680px) {
@@ -343,15 +336,15 @@ body.wide #stage,
   .song select {
     font-size: 24px;
   }
-  .scene {
-    grid-row: 2;
-    grid-column: 1;
-  }
   .extras {
     grid-row: 2;
+    gap: 0;
   }
   .transport {
-    grid-row: 3;
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+    gap: 4px;
   }
   #play {
     width: 58px;
@@ -359,10 +352,10 @@ body.wide #stage,
   }
   body.wide #stage,
   :fullscreen #stage {
-    height: calc(100svh - 260px);
+    height: calc(100svh - 192px);
   }
 }
-.wire #backdrop {
+#backdrop {
   filter: brightness(0.35) hue-rotate(110deg);
 }
 

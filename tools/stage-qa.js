@@ -49,11 +49,10 @@ try {
     await page.waitForFunction(() => document.querySelector("audio").currentTime > 0.4);
     await page.waitForSelector("#caption:not(:empty)");
     await capture("wire");
-    await page.selectOption("#scene", "hills");
-    assert(await page.evaluate(() => !document.querySelector("audio").paused));
-    await capture("hills");
+    assert.equal(await page.locator("select").count(), 1);
+    assert.equal(await page.locator("#song").count(), 1);
+    assert.equal(await page.locator("#caption").textContent(), "In the merry month of June, from home I started.");
     await page.click("#play");
-    await page.selectOption("#scene", "pub");
     await page.locator("#cues button").last().click();
     await page.waitForFunction(() => document.querySelector("#caption").textContent.includes("One"));
     await page.locator("#seek").evaluate((el) => {
@@ -61,7 +60,7 @@ try {
       el.dispatchEvent(new Event("input"));
     });
     await page.waitForFunction(() => document.querySelector("audio").currentTime > 100);
-    await capture("pub");
+    await capture("ending");
     await page.click("#cc");
     assert(await page.locator("#caption").isHidden());
     await page.click("#repeat");

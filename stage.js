@@ -2,17 +2,16 @@ import { drawScenery } from "./scenery.js";
 import { createCast } from "./cast.js";
 
 const songs = { rocky: "The Rocky Road to Dublin", "dublin-dawn": "Dublin Dawn" };
-const scenes = { wire: "X-Ray Session", pub: "The Singing Stag", hills: "Emerald Cliffs" };
 const $ = (id) => document.getElementById(id);
 const audio = document.querySelector("audio");
 const params = new URLSearchParams(location.search);
-for (const [id, choices] of Object.entries({ song: songs, scene: scenes })) {
-  for (const [key, name] of Object.entries(choices)) $(id).add(new Option(name, key));
-  if (Object.hasOwn(choices, params.get(id))) $(id).value = params.get(id);
-}
+for (const [key, name] of Object.entries(songs)) $("song").add(new Option(name, key));
+if (Object.hasOwn(songs, params.get("song"))) $("song").value = params.get("song");
+if (params.has("scene")) syncURL();
 function syncURL() {
   const url = new URL(location.href);
-  for (const id of ["song", "scene"]) url.searchParams.set(id, $(id).value);
+  url.searchParams.delete("scene");
+  url.searchParams.set("song", $("song").value);
   history.replaceState(null, "", url);
 }
 const stamp = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
@@ -84,7 +83,6 @@ $("song").onchange = () => {
   syncURL();
   load(!audio.paused).catch(error);
 };
-$("scene").onchange = syncURL;
 for (const [id, step] of [
   ["prev", -1],
   ["next", 1],
@@ -128,7 +126,6 @@ function frame(now) {
   const signature = [
     time,
     playing,
-    $("scene").value,
     innerWidth,
     innerHeight,
     devicePixelRatio,
@@ -150,10 +147,8 @@ function frame(now) {
     time,
     beat: (time * (score?.bpm || 100)) / 60,
     playing,
-    scene: $("scene").value,
     levels: score && playing ? score.levels.map((a) => a[Math.floor(time * 30)] || 0) : [0, 0, 0],
   };
-  $("stage").classList.toggle("wire", state.scene === "wire");
   drawScenery($("backdrop"), state);
   cast?.(state);
 }
