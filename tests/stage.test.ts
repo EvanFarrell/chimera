@@ -65,9 +65,44 @@ test("the opening line retains its article, diphthong and both syllables of star
 
 test("the consonants in left do not squeeze out its vowel", () => {
   const segments = ROCKY_ROAD.voices[0].segments;
-  const onset = segments.findIndex(segment => segment.ipa === "l" && segment.t0 >= ROCKY_ROAD.lines[1].start - 0.1);
+  const onset = segments.findIndex((segment) => segment.ipa === "l" && segment.t0 >= ROCKY_ROAD.lines[1].start - 0.1);
   const word = segments.slice(onset, onset + 4);
-  expect(word.map(segment => segment.ipa).join("")).toBe("lɛft");
+  expect(word.map((segment) => segment.ipa).join("")).toBe("lɛft");
   expect(word[1].t1 - word[1].t0).toBeGreaterThan(0.14);
   expect(word[0].t0 - segments[onset - 1].t1).toBeGreaterThan(0.1);
+});
+
+test("all sung Dublin occurrences have three vowels, including verse three and both harmony parts", () => {
+  const lines = ROCKY_ROAD.lines.filter((line) => /\bDublin\b/.test(line.text));
+  expect(lines).toHaveLength(11);
+  for (const line of lines) {
+    const ensemble = line.section.startsWith("Chorus");
+    for (const part of ROCKY_ROAD.voices.slice(0, ensemble ? 3 : 1)) {
+      const sounds = part.segments.filter((segment) => segment.t0 >= line.start - 0.1 && segment.t0 < line.end - 0.1);
+      const start = sounds.findIndex(
+        (sound, i) => sound.ipa === "d" && sounds[i + 1]?.ipa === "ʌ" && sounds[i + 2]?.ipa === "b",
+      );
+      expect(start).toBeGreaterThanOrEqual(0);
+      const word = sounds.slice(start, start + 7);
+      expect(word.map((sound) => sound.ipa).join("")).toBe("dʌbəlɪn");
+      expect(word[3].t1 - word[3].t0).toBeGreaterThan(0.1);
+      if (line.text.endsWith("Dublin.")) {
+        const eighth = 60 / ROCKY_ROAD.bpm / 3;
+        expect(word[3].t0 - word[1].t0).toBeCloseTo(eighth, 5);
+        expect(word[5].t0 - word[3].t0).toBeCloseTo(eighth, 5);
+      }
+    }
+  }
+});
+
+test("the five rhymes with Dublin keep a short vowel before the final l", async () => {
+  const { rockySyllables } = await import("../src/song/rocky-pronunciation.ts");
+  for (const verse of [0, 1, 2, 3, 4]) {
+    expect(rockySyllables(verse * 11 + 5).at(-2)?.nucleus.ipa).toBe("ə");
+  }
+  expect(
+    rockySyllables(1)
+      .slice(4, 6)
+      .map((s) => s.text),
+  ).toEqual(["tʃu", "əm"]);
 });

@@ -244,15 +244,31 @@ function rockyNotes(line: number): SungNote[] {
     const lengths = [1,1,1.3,1.1,1.9,1.2,2.2,1.5,1.6,1.8,1.9,1.5];
     return syllables.map((syl,i) => ({syl: {...syl, phraseEnd:i===syllables.length-1}, midi:pitches[i],beats:lengths[i] * sungBeats / 18}));
   }
-  const notes = fitLine(syllables, rockyPhrase(line)).notes;
+  const phrase = rockyPhrase(line);
+  const slot = line % 11;
+  if (slot === 5 || slot === 7 || slot === 9) {
+    const leadIn = fitLine(syllables.slice(0, -3), phrase.slice(0, -3)).notes;
+    leadIn[leadIn.length - 1].syl.phraseEnd = false;
+    const cadenceNotes = syllables.slice(-3).map((syl, i) => ({
+      syl: { ...syl, phraseEnd: i === 2 },
+      midi: phrase[phrase.length - 3 + i][0],
+      beats: eighth,
+    }));
+    return [...timeNotes(leadIn, sungBeats - 1, cadenceNotes[0]), ...cadenceNotes];
+  }
+  return timeNotes(fitLine(syllables, phrase).notes, sungBeats);
+}
+
+function timeNotes(notes: SungNote[], budget: number, following?: SungNote): SungNote[] {
+  const originalBeats = notes.reduce((sum, note) => sum + note.beats, 0);
   const minimum = notes.map(({syl}, i) => {
-    const next = notes[i + 1]?.syl;
+    const next = (notes[i + 1] ?? following)?.syl;
     const consonants = syl.coda.length + (next?.onset.length ?? 0);
     return (0.145 + consonants * 0.068) * ROCKY_BPM / 60;
   });
-  const remaining = sungBeats - minimum.reduce((sum, beats) => sum + beats, 0);
-  if (remaining < 0) throw new Error("Too many syllables in line " + line);
-  return notes.map((note,i) => ({...note, beats:minimum[i] + remaining * note.beats / lineBeats}));
+  const remaining = budget - minimum.reduce((sum, beats) => sum + beats, 0);
+  if (remaining < 0) throw new Error("Too many syllables for the phrase");
+  return notes.map((note,i) => ({...note, beats:minimum[i] + remaining * note.beats / originalBeats}));
 }
 
 function leadPlan(detail: { duration: number; lines: ShowLine[] }): Plan {
