@@ -1,3 +1,4 @@
+import { pitchedFraction } from "./stage-pitch.ts";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -27,7 +28,7 @@ try {
     };
     await capture("idle");
     assert.equal(await page.locator("#cues button").count(), 5);
-    const levels = await page.evaluate(async () => {
+    const { levels, opening, sampleRate } = await page.evaluate(async () => {
       const media = document.querySelector("audio");
       const buffer = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(
         await (await fetch(media.src)).arrayBuffer(),
@@ -39,8 +40,9 @@ try {
         for (let j = 0; j < buffer.sampleRate; j++) sum += data[i + j] ** 2;
         rms.push(Math.sqrt(sum / buffer.sampleRate));
       }
-      return rms;
+      return { levels: rms, opening: Array.from(data.slice(0, 6 * buffer.sampleRate)), sampleRate: buffer.sampleRate };
     });
+    assert(pitchedFraction(opening, sampleRate) > 0.35, "Expected a pitched lead vocal in the opening six seconds");
     assert(levels.length > 150 && levels.slice(-6).some((level) => level > 0.005));
     assert(levels.filter((level) => level > 0.001).length > levels.length * 0.85);
     await page.click("#play");

@@ -41,6 +41,9 @@ export class WasmVoice {
   stop(): void {
     this.x.engine_stop_speech(this.h);
   }
+  setBody(female: number, child: number): void {
+    this.x.engine_set_body(this.h, female, child);
+  }
   setGate(level: number): void {
     this.x.engine_set_gate(this.h, level);
   }

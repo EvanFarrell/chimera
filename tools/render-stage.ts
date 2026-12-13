@@ -1,3 +1,4 @@
+import { pitchedFraction } from "./stage-pitch.ts";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { WasmVoice, initEngine } from "../tests/harness.ts";
@@ -60,10 +61,11 @@ function wav(samples: Float32Array): Uint8Array {
 function renderPlan(plan: Plan, voiceIndex: number, frames: number): Float32Array {
   const voice = new WasmVoice(sampleRate);
   const personalities = [
-    { f0: 220, pressure: 0.78, breathiness: 0.1, tension: 0.45, vibratoDepth: 8, vibratoRate: 5.2, brightness: 0.67 },
-    { f0: 248, pressure: 0.6, breathiness: 0.15, tension: 0.5, vibratoDepth: 12, vibratoRate: 5.8, brightness: 0.78 },
-    { f0: 110, pressure: 0.9, breathiness: 0.06, tension: 0.36, vibratoDepth: 4, vibratoRate: 4.8, brightness: 0.48 },
+    { f0: 150, pressure: 7.8, breathiness: 0.1, tension: 0.45, vibratoDepth: 8, vibratoRate: 5.2, brightness: 0.67 },
+    { f0: 248, pressure: 6.8, breathiness: 0.15, tension: 0.5, vibratoDepth: 12, vibratoRate: 5.8, brightness: 0.78 },
+    { f0: 110, pressure: 7.4, breathiness: 0.06, tension: 0.36, vibratoDepth: 4, vibratoRate: 4.8, brightness: 0.48 },
   ];
+  if (voiceIndex === 1) voice.setBody(1, 0);
   voice.setSource(personalities[voiceIndex] ?? personalities[0]);
   const gestures = [...plan.gestures].sort((a, b) => a.t0 - b.t0);
   let next = 0;
@@ -120,6 +122,7 @@ async function render(id: string, song: StageSong): Promise<void> {
   if (!song.lines.length || song.duration <= 0 || song.bpm <= 0) throw new Error(`${id} needs timing and lyrics`);
   const frames = Math.ceil((song.duration + 0.7) * sampleRate);
   const voices = song.voices.map((plan, index) => renderPlan(plan, index, frames));
+  if (pitchedFraction(voices[0].subarray(0, sampleRate * 6), sampleRate) < 0.35) throw new Error(id + " needs a pitched opening vocal");
   const levels = voices.map((voice) => energyLevels(voice, song.duration));
   if (levels.some((voice) => Math.max(...voice) < 0.3)) throw new Error(`${id} produced a silent voice`);
   const stereo = new Float32Array(frames * 2);
