@@ -1,3 +1,18 @@
+# Chimera Songbook
+
+This fork opens on a small singing stage. Choose a song and a scene independently. The URL remembers both. Press Space to play or pause, drag the timeline to seek, or choose a chorus marker to jump to the harmonies. Open synth takes you to the original instrument at `/synth.html`.
+
+The stage plays stereo renders from Chimera’s Rust voice engine. Each singer’s 30 Hz amplitude track drives their jaw. X-Ray Session uses poses from the original 3D anatomy renderer. The other scenes use hand-drawn canvas characters. See [Music sources](MUSIC.md) for the arrangements.
+
+## Add a performance
+
+1. Follow the setup below and run `bun run dev`. Add a score to [src/song/rocky.ts](src/song/rocky.ts) with three voice plans in lead, upper and bass order. Supply lyric lines in seconds, section names, tempo and duration.
+2. Export the score under an uppercase name such as `NEW_TUNE`. Run `bun tools/render-stage.ts new-tune` on macOS with the built WASM engine and afconvert. Commit the resulting audio and timing data in `public/stage/`. Hosting only needs those files.
+3. Register the identifier and title in `songs` in [stage.js](stage.js). For a new setting add a key to `scenes`, draw its background in [scenery.js](scenery.js) and customize the performers in [cast.js](cast.js).
+4. Run `bun run build` and `bun run preview`. With Chrome installed, run `bun tools/stage-qa.js http://127.0.0.1:5318/` for playback and navigation checks and desktop and phone captures in `out/stage`.
+
+---
+
 # CHIMERA
 
 A physical-modeling voice synthesizer in the browser. Every sound comes from a simulated
