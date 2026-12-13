@@ -35,3 +35,39 @@ test("five lead verses with ensemble responses", () => {
     expect(voice.gestures.at(-1)!.t1).toBeGreaterThan(ROCKY_ROAD.duration - 4);
   }
 });
+
+test("the opening line retains its article, diphthong and both syllables of started", async () => {
+  const { rockySyllables } = await import("../src/song/rocky-pronunciation.ts");
+  expect(rockySyllables(0).map((s) => s.text)).toEqual([
+    "ɪn",
+    "ðə",
+    "mɛ",
+    "ɹi",
+    "mʌnθ",
+    "əv",
+    "dʒun",
+    "fɹʌm",
+    "hoʊm",
+    "aɪ",
+    "stɑɹ",
+    "tɪd",
+  ]);
+  const opening = ROCKY_ROAD.voices[0].segments.filter((s) => s.t0 < ROCKY_ROAD.lines[0].end - 0.01);
+  expect(opening.map((s) => s.ipa).join("")).toContain("ɪnðəmɛɹimʌnθ");
+  for (const [line, caption] of ROCKY_ROAD.lines.entries()) {
+    const words = caption.text
+      .replaceAll("broken-hearted", "broken hearted")
+      .replaceAll("Faugh-a-ballagh", "Faugh a ballagh")
+      .split(" ");
+    expect(rockySyllables(line).filter((s) => s.wordEnd)).toHaveLength(words.length);
+  }
+});
+
+test("the consonants in left do not squeeze out its vowel", () => {
+  const segments = ROCKY_ROAD.voices[0].segments;
+  const onset = segments.findIndex(segment => segment.ipa === "l" && segment.t0 >= ROCKY_ROAD.lines[1].start - 0.1);
+  const word = segments.slice(onset, onset + 4);
+  expect(word.map(segment => segment.ipa).join("")).toBe("lɛft");
+  expect(word[1].t1 - word[1].t0).toBeGreaterThan(0.14);
+  expect(word[0].t0 - segments[onset - 1].t1).toBeGreaterThan(0.1);
+});

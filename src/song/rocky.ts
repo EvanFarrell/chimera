@@ -1,3 +1,4 @@
+import { rockySyllables } from "./rocky-pronunciation.ts";
 import { lyricsToSyllables, planSong } from "../wasm/engine.ts";
 import type { BodyMix, Plan, SungNote } from "../wasm/types.ts";
 import { fitLine } from "./fit.ts";
@@ -19,7 +20,7 @@ export interface VocalShow {
 
 type Pitch = [number, number];
 
-const ROCKY_BPM = 106;
+const ROCKY_BPM = 86;
 const ROCKY_LINES = [
   ["Verse 1", "In the merry month of June, from home I started."],
   ["Verse 1", "Left the girls of Tuam, so sad and broken-hearted."],
@@ -205,10 +206,9 @@ function shifted(plan: Plan, offset: number): Plan {
 
 function chorusPlan(above: boolean, detail: { duration: number; lines: ShowLine[] }): Plan {
   const plans: Plan[] = [];
-  ROCKY_LINES.forEach(([section, text], line) => {
+  ROCKY_LINES.forEach(([section], line) => {
     if (!section.startsWith("Chorus")) return;
-    const phrase = rockyPhrase(line);
-    const notes = harmony(fitted(text, phrase), rockyChords(line), above);
+    const notes = harmony(rockyNotes(line), rockyChords(line), above);
     plans.push(shifted(planSong(notes, { body: above ? female : male, bpm: ROCKY_BPM, t0: 0, vibrato: above ? 16 : 10 }), detail.lines[line].start));
   });
   return { gestures: plans.flatMap((plan) => plan.gestures), segments: plans.flatMap((plan) => plan.segments), end: detail.duration };
@@ -233,13 +233,35 @@ function rockyChords(line: number): readonly Chord[] {
 }
 
 
+const lineBeats = 6;
+const breathBeats = 0.2;
+const sungBeats = lineBeats - breathBeats;
+
+function rockyNotes(line: number): SungNote[] {
+  const syllables = rockySyllables(line);
+  if (line === 0) {
+    const pitches = [64,65,64,62,59,57,57,52,57,59,60,62];
+    const lengths = [1,1,1.3,1.1,1.9,1.2,2.2,1.5,1.6,1.8,1.9,1.5];
+    return syllables.map((syl,i) => ({syl: {...syl, phraseEnd:i===syllables.length-1}, midi:pitches[i],beats:lengths[i] * sungBeats / 18}));
+  }
+  const notes = fitLine(syllables, rockyPhrase(line)).notes;
+  const minimum = notes.map(({syl}, i) => {
+    const next = notes[i + 1]?.syl;
+    const consonants = syl.coda.length + (next?.onset.length ?? 0);
+    return (0.145 + consonants * 0.068) * ROCKY_BPM / 60;
+  });
+  const remaining = sungBeats - minimum.reduce((sum, beats) => sum + beats, 0);
+  if (remaining < 0) throw new Error("Too many syllables in line " + line);
+  return notes.map((note,i) => ({...note, beats:minimum[i] + remaining * note.beats / lineBeats}));
+}
+
 function leadPlan(detail: { duration: number; lines: ShowLine[] }): Plan {
-  const plans = ROCKY_LINES.map(([, text], line) => shifted(planSong(fitted(text, rockyPhrase(line)), { body: lead, bpm: ROCKY_BPM, t0: 0, vibrato: 20 }), detail.lines[line].start));
+  const plans = ROCKY_LINES.map((_, line) => shifted(planSong(rockyNotes(line), { body: lead, bpm: ROCKY_BPM, t0: 0, vibrato: 14 }), detail.lines[line].start));
   return { gestures: plans.flatMap((plan) => plan.gestures), segments: plans.flatMap((plan) => plan.segments), end: detail.duration };
 }
 
 export function rocky(): VocalShow {
-  const detail = details(ROCKY_LINES, ROCKY_BPM, ROCKY_LINES.map(() => 6));
+  const detail = details(ROCKY_LINES, ROCKY_BPM, ROCKY_LINES.map(() => lineBeats));
   return {
     title: "Rocky Road to Dublin",
     bpm: ROCKY_BPM,

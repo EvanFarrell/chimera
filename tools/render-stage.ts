@@ -138,7 +138,7 @@ async function render(id: string, song: StageSong): Promise<void> {
       left += dry * (1 - pan) * 0.5;
       right += dry * (1 + pan) * 0.5;
     }
-    const reflected = delay[delayAt] * 0.23;
+    const reflected = delay[delayAt] * (id === "rocky" ? 0.055 : 0.23);
     delay[delayAt] = (left + right) * 0.5 + reflected;
     delayAt = (delayAt + 1) % delay.length;
     stereo[frame * 2] = Math.tanh(left + reflected);
