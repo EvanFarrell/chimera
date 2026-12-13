@@ -2906,3 +2906,10 @@ html.in-browser .resize-grip {
 .in-plugin .ipa-chart .ipa-empty {
   height: 18px;
 }
+
+.enc-value-box > output {
+  contain: inline-size;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+}
