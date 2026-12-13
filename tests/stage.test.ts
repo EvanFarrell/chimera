@@ -31,7 +31,7 @@ for (const [id, score] of [
 test("five lead verses with ensemble responses", () => {
   expect(new Set(ROCKY_ROAD.lines.map((l) => l.section)).size).toBe(10);
   for (const voice of ROCKY_ROAD.voices.slice(1)) {
-    expect(voice.gestures[0].t0).toBeGreaterThan(20);
+    expect(voice.gestures[0].t0).toBeGreaterThan(ROCKY_ROAD.lines[0].end);
     expect(voice.gestures.at(-1)!.t1).toBeGreaterThan(ROCKY_ROAD.duration - 4);
   }
 });
@@ -76,7 +76,7 @@ test("all sung Dublin occurrences have three vowels, including verse three and b
   const lines = ROCKY_ROAD.lines.filter((line) => /\bDublin\b/.test(line.text));
   expect(lines).toHaveLength(11);
   for (const line of lines) {
-    const ensemble = line.section.startsWith("Chorus");
+    const ensemble = line.text.endsWith("Dublin.");
     for (const part of ROCKY_ROAD.voices.slice(0, ensemble ? 3 : 1)) {
       const sounds = part.segments.filter((segment) => segment.t0 >= line.start - 0.1 && segment.t0 < line.end - 0.1);
       const start = sounds.findIndex(
@@ -100,9 +100,35 @@ test("the five rhymes with Dublin keep a short vowel before the final l", async 
   for (const verse of [0, 1, 2, 3, 4]) {
     expect(rockySyllables(verse * 11 + 5).at(-2)?.nucleus.ipa).toBe("ə");
   }
-  expect(
-    rockySyllables(1)
-      .slice(4, 6)
-      .map((s) => s.text),
-  ).toEqual(["tʃu", "əm"]);
+});
+
+test("Tuam is one sustained toom at the original tempo", async () => {
+  const { rockySyllables } = await import("../src/song/rocky-pronunciation.ts");
+  expect(ROCKY_ROAD.bpm).toBe(106);
+  expect(ROCKY_ROAD.lines[1].text).toContain("Tuam");
+  expect(rockySyllables(1)[4]).toMatchObject({ text: "tum", wordEnd: true });
+  const line = ROCKY_ROAD.lines[1];
+  const sounds = ROCKY_ROAD.voices[0].segments.filter((s) => s.t0 >= line.start && s.t0 < line.end);
+  expect(sounds.map((s) => s.ipa).join("")).toContain("əvtums");
+  const vowel = sounds.find((s) => s.ipa === "u")!;
+  expect(vowel.t1 - vowel.t0).toBeGreaterThan(0.14);
+});
+
+test("each verse opens solo, trades answers and reaches three voices before the chorus", async () => {
+  const data = await Bun.file(new URL("../public/stage/rocky.json", import.meta.url)).json();
+  for (let verse = 0; verse < 5; verse++) {
+    const singing = (slot: number, voice: number, from = 0, to = 1) => {
+      const line = ROCKY_ROAD.lines[11 * verse + slot];
+      const frame = (fraction: number) => Math.round((line.start + (line.end - line.start) * fraction) * 30);
+      return Math.max(...data.levels[voice].slice(frame(from), frame(to))) > 0.1;
+    };
+    for (const voice of [1, 2]) {
+      expect(singing(0, voice, 0.15, 0.85)).toBe(false);
+      const response = voice === 2 ? 1 : 3;
+      expect(singing(response, voice, 0.1, 0.32)).toBe(false);
+      expect(singing(response, voice, 0.6, 0.95)).toBe(true);
+      expect(singing(7, voice, 0.1, 0.4)).toBe(true);
+      expect(singing(7, voice, 0.6, 0.95)).toBe(true);
+    }
+  }
 });

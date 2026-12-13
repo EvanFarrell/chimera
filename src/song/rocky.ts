@@ -20,7 +20,7 @@ export interface VocalShow {
 
 type Pitch = [number, number];
 
-const ROCKY_BPM = 86;
+const ROCKY_BPM = 106;
 const ROCKY_LINES = [
   ["Verse 1", "In the merry month of June, from home I started."],
   ["Verse 1", "Left the girls of Tuam, so sad and broken-hearted."],
@@ -204,12 +204,25 @@ function shifted(plan: Plan, offset: number): Plan {
   };
 }
 
-function chorusPlan(above: boolean, detail: { duration: number; lines: ShowLine[] }): Plan {
+function harmonyPlan(above: boolean, detail: { duration: number; lines: ShowLine[] }): Plan {
   const plans: Plan[] = [];
-  ROCKY_LINES.forEach(([section], line) => {
-    if (!section.startsWith("Chorus")) return;
+  const entrances = above
+    ? ["rest", "rest", "rest", "answer", "rest", "full", "answer", "full"]
+    : ["rest", "answer", "rest", "rest", "full", "answer", "full", "full"];
+  detail.lines.forEach(({ start }, line) => {
+    const entrance = entrances[line % 11] ?? "full";
+    if (entrance === "rest") return;
     const notes = harmony(rockyNotes(line), rockyChords(line), above);
-    plans.push(shifted(planSong(notes, { body: above ? female : male, bpm: ROCKY_BPM, t0: 0, vibrato: above ? 16 : 10 }), detail.lines[line].start));
+    let first = 0;
+    if (entrance === "answer") {
+      const words = notes.flatMap((note, i) =>
+        i === 0 || (notes[i - 1].syl.wordEnd && !note.syl.melisma) ? [i] : []
+      );
+      first = words.at(-3) ?? 0;
+    }
+    const pickup = notes.slice(0, first).reduce((sum, note) => sum + note.beats, 0);
+    const plan = planSong(notes.slice(first), { body: above ? female : male, bpm: ROCKY_BPM, t0: 0, vibrato: above ? 16 : 10 });
+    plans.push(shifted(plan, start + pickup * 60 / ROCKY_BPM));
   });
   return { gestures: plans.flatMap((plan) => plan.gestures), segments: plans.flatMap((plan) => plan.segments), end: detail.duration };
 }
@@ -261,14 +274,18 @@ function rockyNotes(line: number): SungNote[] {
 
 function timeNotes(notes: SungNote[], budget: number, following?: SungNote): SungNote[] {
   const originalBeats = notes.reduce((sum, note) => sum + note.beats, 0);
-  const minimum = notes.map(({syl}, i) => {
+  const weights = notes.map(({syl}, i) => {
     const next = (notes[i + 1] ?? following)?.syl;
     const consonants = syl.coda.length + (next?.onset.length ?? 0);
-    return (0.145 + consonants * 0.068) * ROCKY_BPM / 60;
+    const extra = syl.text === "lɛft" || syl.text === "tum" ? 0.08 : 0;
+    return 0.145 + consonants * 0.068 + extra;
   });
-  const remaining = budget - minimum.reduce((sum, beats) => sum + beats, 0);
-  if (remaining < 0) throw new Error("Too many syllables for the phrase");
-  return notes.map((note,i) => ({...note, beats:minimum[i] + remaining * note.beats / originalBeats}));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const articulation = Math.min(total * ROCKY_BPM / 60, budget * 0.92);
+  return notes.map((note, i) => ({
+    ...note,
+    beats: articulation * weights[i] / total + (budget - articulation) * note.beats / originalBeats,
+  }));
 }
 
 function leadPlan(detail: { duration: number; lines: ShowLine[] }): Plan {
@@ -284,8 +301,8 @@ export function rocky(): VocalShow {
     ...detail,
     voices: [
       leadPlan(detail),
-      chorusPlan(true, detail),
-      chorusPlan(false, detail),
+      harmonyPlan(true, detail),
+      harmonyPlan(false, detail),
     ],
   };
 }

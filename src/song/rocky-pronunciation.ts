@@ -4,7 +4,7 @@ import type { Syllable } from "../wasm/types.ts";
 const verses = [
   [
     "ɪn ðə mɛ.ɹi mʌnθ əv dʒun fɹʌm hoʊm aɪ stɑɹ.tɪd",
-    "lɛft ðə ɡɝlz əv tʃu.əm soʊ sæd ænd bɹoʊ.kən hɑɹ.tɪd",
+    "lɛft ðə ɡɝlz əv tum soʊ sæd ænd bɹoʊ.kən hɑɹ.tɪd",
     "sə.lu.tɪd fɑ.ðɚ dɪɹ kɪst maɪ dɑɹ.lɪŋ mʌ.ðɚ",
     "dɹæŋk ə paɪnt əv bɪɹ maɪ ɡɹif ænd tɪɹz tə smʌ.ðɚ",
     "ðɛn ɔf tə ɹip ðə kɔɹn liv wɛɹ aɪ wəz bɔɹn",

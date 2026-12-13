@@ -129,11 +129,14 @@ async function render(id: string, song: StageSong): Promise<void> {
   const pans = [0, -0.36, 0.3];
   const delay = new Float32Array(Math.floor(sampleRate * 0.19));
   let delayAt = 0;
+  let line = 0;
   for (let frame = 0; frame < frames; frame++) {
+    while (line + 1 < song.lines.length && frame >= song.lines[line + 1].start * sampleRate) line++;
+    const verse = id === "rocky" && song.lines[line].section.startsWith("Verse");
     let left = 0;
     let right = 0;
     for (let index = 0; index < voices.length; index++) {
-      const dry = voices[index][frame] * 0.67;
+      const dry = voices[index][frame] * 0.67 * (verse && index > 0 ? 0.63 : 1);
       const pan = pans[index];
       left += dry * (1 - pan) * 0.5;
       right += dry * (1 + pan) * 0.5;
